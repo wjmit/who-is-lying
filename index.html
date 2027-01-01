@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who is lying?</title>
+<meta name="claude:search" content="A phone-friendly detective logic puzzle game called Who is lying? Each short case gives you suspects' statements plus a lift log, receipts and a group chat. Exactly one sentence is false, and the player works out which. Three cases set in one apartment building, drawn as a bright mustard and plum cutaway. Similar genre: murder mystery logic puzzles, alibi games.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;700;800&family=Cousine:wght@400;700&display=swap">
+<style>
+:root{--sun:#f6b91f;--plum:#34102e;--plum2:#54244b;--pink:#d31d50;--teal:#0c6f77;--paper:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--plum);color-scheme:light;font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+svg{display:block}
+.mover{transition:transform .9s cubic-bezier(.5,0,.3,1)}
+/* home */
+.home{max-width:1080px;margin:auto;padding:20px 16px 32px;display:grid;gap:18px}
+.home h1{font-size:clamp(40px,12vw,64px)}
+.home .sub{font-size:17px;max-width:34em}
+.home .pic{margin:0 -16px;border-block:4px solid var(--plum)}
+.cases{display:grid;gap:10px}
+.case{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;width:100%;text-align:start;background:var(--plum);color:#fff;border-radius:6px;padding:14px 16px}
+.case b{font-size:19px;display:block;line-height:1.2}.case span{font-size:15px;color:#f3dcea}
+.case em{font-style:normal;font-weight:800;color:var(--plum);background:var(--sun);border-radius:4px;padding:6px 12px}
+.case.done em{background:#fff}
+@media(min-width:800px){.home{grid-template-columns:1.05fr 1fr;align-items:center;min-height:100%}.home .pic{grid-column:1;grid-row:1/4;margin:0;border:4px solid var(--plum)}.home>:not(.pic){grid-column:2}}
+/* play */
+.play{height:100vh;height:100dvh;min-height:540px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-width:1080px;margin:auto}
+.bar{display:flex;align-items:center;gap:4px;padding:4px 8px}
+.bar h2{flex:1;font-size:18px}
+.bar button{padding:0 10px;font-weight:700}
+.tabs{display:flex;padding:0 12px;gap:4px}
+.tabs button{flex:1;font-weight:700;font-size:15px;border-radius:6px 6px 0 0;background:#dc9f08}
+.tabs button[aria-selected=true]{background:var(--paper)}
+.ev{background:var(--paper);margin:0 12px;padding:14px;overflow-y:auto;overscroll-behavior:contain}
+.say{background:var(--plum);color:#fff;padding:10px 12px 14px}
+.faces{display:flex;gap:6px;justify-content:center}
+.faces button{flex:1;max-width:84px;font-size:13px;font-weight:700;border-radius:8px;padding:4px 2px;opacity:.72}
+.faces button[aria-selected=true]{background:var(--plum2);opacity:1}
+.faces svg{width:44px;height:44px;margin:auto}
+.faces .clear{color:#8fe3e6}
+.lines{display:grid;gap:8px;margin-top:8px}
+.line{background:#fff;color:var(--plum);border-radius:8px;overflow:hidden}
+.line>button{width:100%;text-align:start;padding:10px 12px;font-size:16px;line-height:1.35;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.line.true>button{background:#d5eff0}
+.line.true .q{opacity:.75}
+.mark{flex:none;font-size:13px;font-weight:800;color:var(--teal)}
+.act{display:flex;border-top:2px solid var(--plum)}
+.act button{flex:1;font-weight:800}
+.act .lie{background:var(--pink);color:#fff}
+.note{font-size:14px;min-height:20px;margin-top:8px;text-align:center;color:#ffe3a0}
+@keyframes no{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+.no{animation:no .25s 2}
+@media(min-width:800px){.play{grid-template-columns:1.15fr 1fr;grid-template-rows:auto auto minmax(0,1fr)}.bar{grid-column:1/3}.tabs{grid-column:1}.ev{grid-column:1;grid-row:3;margin-bottom:16px}.say{grid-column:2;grid-row:2/4;margin:0 12px 16px 0;border-radius:6px;padding:20px}.line>button{font-size:18px;padding:16px}}
+/* evidence */
+.lead{font-size:17px;margin-bottom:12px}
+.rule{background:#fdeebf;padding:10px 12px;border-radius:6px;font-size:15px}
+.tip{font-size:14px;color:#6a4763;margin-bottom:6px}
+.ride{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;min-height:54px;border-top:1px solid #dccbd8}
+.ride time{font-weight:800;font-variant-numeric:tabular-nums}
+.fl{display:flex;align-items:center;gap:6px;font-size:15px}
+.fl svg{width:16px;flex:none}
+.seats{display:flex;gap:6px}
+.seat{width:44px;height:44px;border-radius:50%;border:2px dashed #a5819d;display:grid;place-items:center;color:#8a6182;font-weight:700}
+.seat svg{width:42px;height:42px}.seat.on{border-color:transparent}
+.papers{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.slip{font:14px/1.5 Cousine,monospace;width:220px;background:#f7f3f5;padding:14px 14px 20px;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),92% 100%,84% calc(100% - 7px),76% 100%,68% calc(100% - 7px),60% 100%,52% calc(100% - 7px),44% 100%,36% calc(100% - 7px),28% 100%,20% calc(100% - 7px),12% 100%,4% calc(100% - 7px),0 100%)}
+.slip b{display:block;text-align:center}.slip div{display:flex;justify-content:space-between;gap:8px}
+.slip .t{border-block:1px dashed #8a6182;margin:6px 0;padding:3px 0;font-weight:700}
+.msg{display:grid;grid-template-columns:36px 1fr;gap:8px;margin-bottom:10px}
+.msg>svg{width:36px;height:36px}
+.msg p{background:#fdeebf;border-radius:4px 14px 14px 14px;padding:8px 12px;font-size:15px}
+.msg small{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+/* result */
+.res{max-width:760px;margin:auto;padding:8px 16px 36px;display:grid;gap:16px}
+.res h1{font-size:clamp(34px,10vw,52px)}
+.caught{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center}
+.caught q{font-size:18px;font-weight:600;text-decoration:line-through 2px var(--pink)}
+.stat{font-weight:700}
+.rep{background:#fff;border-radius:6px;overflow:hidden}
+.cap{padding:12px 14px;min-height:96px}.cap time{font-weight:800}
+.step{display:flex;border-top:2px solid var(--plum)}.step button{flex:1;font-weight:800}.step button:last-child{background:var(--teal);color:#fff}.step button:disabled{opacity:.45;cursor:default}
+.why{background:var(--plum);color:#fff;border-radius:6px;padding:16px;display:grid;gap:10px}
+.why h2{font-size:20px}
+.go{display:flex;flex-wrap:wrap;gap:10px}.go button{flex:1 1 150px;border-radius:6px;padding:10px 16px;font-weight:800;border:2px solid var(--plum)}
+.go .main{background:var(--pink);border-color:var(--pink);color:#fff}
+@media(prefers-reduced-motion:reduce){.mover{transition:none}.no{animation:none}}
+</style></head><body><main id="app"></main>
+<script>
+{
+const P={
+ mabel:{n:'Mabel',bg:'#f59bb0',skin:'#f3c9a5',hair:'#e9e4ec',top:'#7a3fa0'},
+ oskar:{n:'Oskar',bg:'#f6d05c',skin:'#e9b58c',hair:'#a63c12',top:'#1c1c1c'},
+ priya:{n:'Priya',bg:'#7fd0cf',skin:'#b97a4f',hair:'#241016',top:'#f2f2f2'},
+ hugo:{n:'Hugo',bg:'#f08a4b',skin:'#8d5637',hair:'#2a1712',top:'#2f6f4e'},
+ kit:{n:'Kit',bg:'#b9a4ec',skin:'#f6d3b4',hair:'#5b3a1e',top:'#d31d50'},
+ crane:{n:'Mr Crane',bg:'#c9c3c9',skin:'#f0c4a8',hair:'#8a8088',top:'#34102e'}};
+const X={
+ mabel:['<circle cx="50" cy="15" r="12" fill="H"/><circle cx="50" cy="42" r="27" fill="H"/>','<path d="M27 40q4-20 23-20t23 20q-10-11-23-11t-23 11" fill="H"/><g fill="none" stroke="#34102e" stroke-width="2.5"><circle cx="40" cy="47" r="8"/><circle cx="60" cy="47" r="8"/><path d="M48 47h4"/></g>'],
+ oskar:['','<path d="M27 40q-4-26 22-27 30-4 26 20-8-8-20-6-20-2-28 13" fill="H"/><path d="M36 60q14-10 28 0-6 4-14 1-8 3-14-1" fill="H"/>'],
+ priya:['<path d="M22 84q-4-66 28-68 32 2 28 68z" fill="H"/>','<path d="M27 46q2-25 23-25t23 25q-16-4-22-17-6 13-24 17" fill="H"/>'],
+ hugo:['','<path d="M28 50q2 30 22 30t22-30q-4 10-10 8-12-4-24 0-6 2-10-8" fill="H"/><path d="M26 36q2-20 24-20t24 20z" fill="#2f6f4e"/><path d="M24 35h56q0 6-6 6H26z" fill="#1f4f37"/>'],
+ kit:['<path d="M25 66q-4-44 25-46 29 2 25 46z" fill="H"/>','<path d="M25 38q0-26 25-26t25 26z" fill="#0c6f77"/><rect x="23" y="33" width="54" height="9" rx="4" fill="#0a555c"/>'],
+ crane:['','<path d="M27 48q-3-10 2-16 0 10 3 14zM73 48q3-10-2-16 0 10-3 14z" fill="H"/><circle cx="60" cy="47" r="8" fill="none" stroke="#e0a21a" stroke-width="2.5"/><path d="M44 85l6 6 6-6v10l-6-4-6 4z" fill="#d31d50"/>']};
+const inner=id=>{const p=P[id],[a,b]=X[id].map(s=>s.replaceAll('"H"','"'+p.hair+'"'));
+ return `<clipPath id="c"><circle cx="50" cy="50" r="48"/></clipPath><circle cx="50" cy="50" r="48" fill="${p.bg}"/><g clip-path="url(#c)">${a}<path d="M14 104q2-24 36-24t36 24z" fill="${p.top}"/><path d="M42 66h16v15q-8 7-16 0z" fill="${p.skin}"/><ellipse cx="50" cy="48" rx="23" ry="26" fill="${p.skin}"/>${b}<circle cx="41" cy="47" r="2.8" fill="#34102e"/><circle cx="59" cy="47" r="2.8" fill="#34102e"/>${id=='hugo'||id=='oskar'?'':'<path d="M43 62q7 5 14 0" fill="none" stroke="#34102e" stroke-width="2.5" stroke-linecap="round"/>'}</g>`};
+const face=id=>`<svg viewBox="0 0 100 100" aria-hidden="true">${inner(id)}</svg>`;
+
+/* floors, top to bottom */
+const FL=['R','4','3','2','1','G','B'];
+const NAME={R:'Roof',4:'4',3:'3',2:'2',1:'1',G:'Ground',B:'Basement'};
+const LAB={R:'Roof garden',4:'4  Mabel',3:'3  Oskar',2:'2  Priya',1:'1  Kit',G:'Ground  Lobby and café',B:'Basement  Laundry'};
+const RH=50,TOP=14,fy=f=>TOP+FL.indexOf(f)*RH;
+const wall={4:'#f59bb0',3:'#f08a4b',2:'#7fd0cf',1:'#b9a4ec',G:'#fdeebf',B:'#a9b7c9'};
+const furn={
+ R:'<path d="M268 48h40v-14h-40z" fill="#8a4b2a"/><path d="M270 34q4-20 10-4 6-22 12-2 8-14 12 6z" fill="#2f8f5b"/><path d="M316 48v-30M312 20h34l-6 10h-22z" stroke="#34102e" stroke-width="2" fill="#d31d50"/>',
+ 4:'<path d="M306 48v-22h6v10h22v-10h6v22z" fill="#7a3fa0"/><path d="M284 48v-30M276 20h16l-4-10h-8z" stroke="#34102e" stroke-width="2" fill="#f6d05c"/>',
+ 3:'<rect x="316" y="16" width="24" height="32" fill="#34102e"/><circle cx="328" cy="25" r="5" fill="#f6d05c"/><circle cx="328" cy="38" r="7" fill="#f6d05c"/><path d="M296 10v20" stroke="#34102e" stroke-width="3"/><circle cx="296" cy="31" r="6" fill="#a63c12"/><circle cx="296" cy="40" r="8" fill="#a63c12"/>',
+ 2:'<path d="M284 48v-18h4v8h50v10z" fill="#0c6f77"/><rect x="290" y="31" width="14" height="7" rx="3" fill="#fff"/>',
+ 1:'<path d="M286 48v-16h54v16h-4v-12h-46v12z" fill="#54244b"/><rect x="302" y="14" width="26" height="16" fill="#34102e"/><rect x="305" y="17" width="20" height="10" fill="#7fd0cf"/>',
+ G:'<path d="M274 12h68v8q-5 6-11 0-6 6-12 0-5 6-11 0-6 6-12 0-5 6-11 0-6 6-11 0z" fill="#d31d50"/><rect x="280" y="34" width="56" height="14" fill="#8a4b2a"/><path d="M300 26h10v8h-10zM310 28h4v4h-4" fill="#fff" stroke="#34102e"/>',
+ B:'<g fill="#fff" stroke="#34102e" stroke-width="2"><rect x="284" y="18" width="25" height="30"/><rect x="314" y="18" width="25" height="30"/></g><circle cx="296.500" cy="35" r="8" fill="#0c6f77"/><circle cx="326.500" cy="35" r="8" fill="#0c6f77"/>'};
+/* who: {id:floor}; slots keep people in fixed columns */
+function building(who,ids,lift='G',lively){
+ const sx=i=>104+i*Math.min(38,170/ids.length);
+ return `<svg viewBox="0 0 360 372" width="100%" role="img" aria-label="Cutaway of the building: roof garden, flats 4 to 1, ground floor lobby and café, basement laundry"><rect width="360" height="372" fill="#8fd6e8"/><circle cx="140" cy="26" r="13" fill="#fff6d0"/><path d="M196 24q10-14 22-4 14-10 20 6h-46z" fill="#fff"/><rect y="${fy('B')}" width="360" height="60" fill="#7a4a36"/>
+ ${FL.map(f=>`<g transform="translate(0 ${fy(f)})">${f=='R'?'':`<rect x="48" width="304" height="${RH}" fill="${wall[f]}"/>`}${furn[f]}<rect x="44" y="47" width="312" height="5" fill="#34102e"/></g>`).join('')}
+ <path d="M46 ${fy('4')}V${fy('B')+50}M354 ${fy('4')}V${fy('B')+50}" stroke="#34102e" stroke-width="5"/>
+ <rect x="52" y="${TOP+4}" width="36" height="${RH*7-6}" fill="#34102e"/>
+ <g class="mover" data-lift style="transform:translateY(${fy(lift)}px)"><rect x="55" y="6" width="30" height="40" fill="#f6b91f"/><path d="M70 6v40" stroke="#34102e" stroke-width="2"/></g>
+ ${FL.map(f=>`<text x="24" y="${fy(f)+32}" text-anchor="middle" font-family="Bowlby One,Impact,sans-serif" font-size="18" fill="${f=='B'?'#fff':'#34102e'}">${f}</text>`).join('')}
+ ${ids.map((id,i)=>`<g class="mover" data-p="${id}" style="transform:translate(${sx(i)}px,${fy(who[id])+11}px)"><svg width="36" height="36" viewBox="0 0 100 100">${inner(id)}</svg></g>`).join('')}</svg>`}
+const moveTo=(root,who,ids,lift)=>{const sx=i=>104+i*Math.min(38,170/ids.length);
+ ids.forEach((id,i)=>root.querySelector(`[data-p=${id}]`).style.transform=`translate(${sx(i)}px,${fy(who[id])+11}px)`);
+ root.querySelector('[data-lift]').style.transform=`translateY(${fy(lift)}px)`};
+
+const CASES=[
+{id:'cake',t:'The birthday cake',lv:'Warm-up, 4 suspects',who:['mabel','oskar','priya','hugo'],
+ story:'Kit’s birthday cake was on the roof garden table. Between 3:00 and 3:30 in the afternoon, somebody took it home.',
+ win:'3:00 to 3:30 pm',
+ say:{mabel:['Priya was up at my flat at three, and we took the lift down together.','I was still in the café at twenty past three.'],
+  oskar:['I took the candles up to the roof just after three.','I was back in my flat by twenty past, and stayed there.'],
+  priya:['I was up at Mabel’s flat at three.','I went to the café and stayed there until half past.'],
+  hugo:['I was on the ground floor the whole half hour.','I signed for Kit’s parcel myself.']},
+ lie:['priya',1],
+ rides:[['3:04','3','R',1],['3:09','4','G',2],['3:17','R','3',1],['3:20','G','R',1],['3:25','R','2',1]],
+ slips:[['Corner Café','3:13 pm',[['2 flat white','11.00']],'Paid in cash'],['Corner Café','3:22 pm',[['1 lemon tart','6.50']],'Paid in person: Mabel']],
+ chat:[['oskar','3:11','I’m on the roof with the cake. Candles are in. Nobody touch it.'],['hugo','3:23','I’m at the front desk. Kit, your parcel has just arrived.'],['kit','3:34','Just got home. Why is there an empty plate on the roof?']],
+ hints:['The cake was on the roof, so look for a lift ride that goes up there after Oskar left.','Someone rode from the ground floor to the roof at 3:20. Who was on the ground floor at 3:20, and who was still there a few minutes later?','Mabel paid at 3:22 and Hugo was at the front desk at 3:23. Neither could have been on the roof.'],
+ start:{mabel:'4',priya:'4',oskar:'3',hugo:'G'},
+ replay:[[['oskar'],'Oskar takes the candles up to the roof.'],[['mabel','priya'],'Mabel and Priya ride down for coffee.'],[['oskar'],'Oskar goes home. The cake is alone.'],[['priya'],'Priya slips out of the café and rides to the roof.'],[['priya'],'Priya takes the cake home to the second floor.']],
+ why:['The 3:20 ride left the ground floor for the roof. Oskar was upstairs, so it was Mabel, Hugo or Priya.','Mabel paid at the café at 3:22. Hugo was at the front desk at 3:23. The rider didn’t leave the roof until 3:25.','That leaves Priya, who got off at 3:25 on the second floor, where Priya lives.']},
+{id:'guitar',t:'The signed guitar',lv:'Medium, 4 suspects',who:['kit','mabel','priya','hugo'],
+ story:'Oskar is away on tour and left flat 3 unlocked. Between 7:00 and 7:40 in the evening, the signed guitar vanished from the wall.',
+ win:'7:00 to 7:40 pm',
+ say:{kit:['I was already in the laundry room at seven.','I didn’t leave the laundry room until after half past.'],
+  mabel:['I was in my flat at seven, then I went down for tea.','One trip down and one trip up. That was my whole evening.'],
+  priya:['I was in my flat until I took my washing down at twenty past.','The laundry room was empty when I walked in.'],
+  hugo:['I was mopping the lobby from seven until twenty to eight.','I saw Mabel step out of the lift at five past.']},
+ lie:['kit',1],
+ rides:[['7:05','4','G',1],['7:09','B','3',1],['7:15','3','1',1],['7:20','2','B',1],['7:27','G','4',1],['7:33','1','B',1]],
+ slips:[['Corner Café','7:14 pm',[['1 peppermint tea','4.50']],'Paid in person: Mabel'],['Laundry room','7:24 pm',[['Machine 2, warm','5.00']],'Paid in person: Priya']],
+ chat:[['hugo','7:03','Lobby floor is wet. Walk like penguins.'],['priya','7:24','I’m in the laundry room. Machine 1 has eaten my coins again.'],['kit','7:38','I’m in the laundry room. Anyone seen my other sock?'],['oskar','7:41','My neighbour just rang. Where is my GUITAR?']],
+ hints:['Two people’s sentences about the laundry room can’t both be true. One of those two is lying.','Forget what they say for a moment. The 7:09 ride started in the basement. Who could have been down there?','At 7:09 Mabel was downstairs for tea, Hugo was in the lobby, and Priya hadn’t come down yet.'],
+ start:{kit:'B',mabel:'4',priya:'2',hugo:'G'},
+ replay:[[['mabel'],'Mabel goes down for tea.'],[['kit'],'Kit rides from the laundry to Oskar’s floor.'],[['kit'],'Kit takes the guitar home to the first floor.'],[['priya'],'Priya brings the washing down. The laundry room is empty.'],[['mabel'],'Mabel goes home.'],[['kit'],'Kit returns to the laundry, just in time to be seen there.']],
+ why:['Kit says they stayed in the laundry room until after half past seven. Priya says it was empty at twenty past. One of them is lying.','The lift settles it. Someone rode from the basement to the third floor at 7:09. Mabel had just gone down for tea, Hugo was in the lobby, and Priya only reached the basement at 7:20.','So the 7:09 rider was Kit, who was not in the laundry room after all.']},
+{id:'roof',t:'Death on the roof',lv:'Tricky, 5 suspects',who:['mabel','oskar','priya','hugo','kit'],
+ story:'Mr Crane, the landlord, went up to the roof before nine. He sent one last message. At 9:41 pm two neighbours found him dead among the geraniums.',
+ win:'9:00 to 9:45 pm',
+ say:{mabel:['I was the first one down, at three minutes past nine, for soup.','I was home before half past, and stayed in.'],
+  oskar:['I came down for a coffee at eight minutes past nine.','I was still in the café at twenty-five past. It’s on my receipt.'],
+  priya:['When I reached the laundry at 9:11, Hugo was already there.','Hugo and I took the lift to the roof together and found him.'],
+  hugo:['I was in the basement fixing the dryer from nine until twenty to ten.','Priya and I rode up to the roof together.'],
+  kit:['I bought chips and took them home to the first floor.','Once I was home, I stayed home.']},
+ lie:['oskar',1],
+ rides:[['9:03','4','G',1],['9:08','3','G',1],['9:11','2','B',1],['9:13','G','1',1],['9:17','G','R',1],['9:24','R','3',1],['9:28','G','4',1],['9:41','B','R',2]],
+ slips:[['Corner Café','9:16 pm',[['1 chips, large','6.00']],'Paid in person: Kit'],['Corner Café','9:25 pm',[['1 black coffee','4.00']],'Paid in person: Oskar'],['Corner Café','9:35 pm',[['1 soup and roll','9.00']],'Paid in person: Mabel']],
+ chat:[['kit','8:50','Café till is ten minutes fast again. My receipt is from the future.'],['crane','9:20','I am on the roof. Three of you owe me rent. I have brought the list.'],['mabel','9:31','Did anybody else hear a thump?'],['hugo','9:44','Police are on their way. Nobody leave the building.']],
+ hints:['Mabel’s receipt seems to clash with the lift log. Before you accuse anyone, read the first chat message again.','The café till runs ten minutes fast, so take ten minutes off every café receipt.','Mr Crane was alive at 9:20. Someone rode up at 9:17 and left the roof at 9:24. Who was on the ground floor at 9:17 with no alibi once the receipts are corrected?'],
+ start:{mabel:'4',oskar:'3',priya:'2',hugo:'B',kit:'G'},
+ replay:[[['mabel'],'Mabel goes down for soup.'],[['oskar'],'Oskar goes down for a coffee.'],[['priya'],'Priya joins Hugo in the laundry.'],[['kit'],'Kit takes the chips home.'],[['oskar'],'Oskar pays at 9:15, then rides to the roof. Mr Crane’s last message comes at 9:20.'],[['oskar'],'Oskar leaves the roof and goes home to the third floor.'],[['mabel'],'Mabel pays at 9:25 and goes home.'],[['hugo','priya'],'Hugo and Priya ride up and find Mr Crane.']],
+ why:['The café till runs ten minutes fast. Oskar’s 9:25 receipt was really printed at 9:15, and Mabel’s 9:35 receipt at 9:25.','Someone rode from the ground floor to the roof at 9:17 and left at 9:24. Hugo and Priya were in the basement and Kit was at home. Mabel was paying for soup at 9:25, before riding home at 9:28.','Only Oskar was free. The rider got off at the third floor, where Oskar lives, so Oskar wasn’t in the café at 9:25.']}];
+
+const KEY='who-is-lying-1';let S={};
+try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const fresh=()=>({marks:{},seats:{},tries:0,hints:0,sec:0,done:false});
+const st=c=>S[c.id]??=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const app=document.getElementById('app');
+let cur=null,tab='story',sus=null,open=null,note='',timer=0;
+const arrow='<svg viewBox="0 0 16 10" aria-label="to"><path d="M0 5h13M9 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const mins=s=>s<60?'under a minute':Math.round(s/60)==1?'1 minute':Math.round(s/60)+' minutes';
+const count=(n,w)=>n==0?`no ${w}s`:n==1?`1 ${w}`:`${n} ${w}s`;
+const score=s=>`Solved in ${mins(s.sec)}, with ${count(s.tries,'wrong call')} and ${count(s.hints,'hint')}.`;
+
+function home(){
+ clearInterval(timer);cur=null;
+ const ids=['mabel','oskar','priya','hugo','kit'];
+ app.innerHTML=`<div class="home"><h1>Who is lying?</h1><p class="sub">Five neighbours, one lift, and one false sentence in every case. Use the lift log, the receipts and the group chat to find it.</p><div class="pic">${building({mabel:'4',oskar:'3',priya:'2',kit:'1',hugo:'G'},ids,'R')}</div><div class="cases">${CASES.map(c=>{const s=S[c.id];return `<button class="case ${s?.done?'done':''}" data-go="${c.id}"><div><b>${c.t}</b><span>${s?.done?score(s):c.lv}</span></div><em>${s?.done?'Solved':s?.sec>5?'Resume':'Play'}</em></button>`}).join('')}</div></div>`;
+}
+const EV={
+ story:c=>`<p class="lead">${c.story}</p><p class="rule"><b>Exactly one of the suspects’ sentences is a lie.</b> Every other sentence is true, and every record is genuine. The stairs are closed for painting, so the lift is the only way between floors, and only these suspects used it.</p>`,
+ lift:c=>`<p class="tip">${c.win}. Each circle is one passenger. Tap it to note who you think it was.</p>${c.rides.map(([t,a,b,n],i)=>`<div class="ride"><time>${t}</time><div class="fl">${NAME[a]} ${arrow} ${NAME[b]}</div><div class="seats">${Array.from({length:n},(_,k)=>{const w=st(c).seats[i+'-'+k];return `<button class="seat ${w?'on':''}" data-seat="${i}-${k}" aria-label="Passenger on the ${t} ride: ${w?P[w].n:'unknown'}">${w?face(w):'?'}</button>`}).join('')}</div></div>`).join('')}`,
+ slips:c=>`<p class="tip">The café is next to the lobby, on the ground floor.</p><div class="papers">${c.slips.map(([h,t,it,f])=>`<div class="slip"><b>${h}</b><div class="t"><span>Time</span><span>${t}</span></div>${it.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}<p style="margin-top:6px">${f}</p></div>`).join('')}</div>`,
+ chat:c=>c.chat.map(([w,t,m])=>`<div class="msg">${face(w)}<div><small><span>${P[w].n}</span><span>${t}</span></small><p>${m}</p></div></div>`).join(''),
+ map:c=>`<p class="tip">Who lives where. G is the lobby and café, B is the laundry room.</p><div style="max-width:380px;margin:auto">${building({mabel:'4',oskar:'3',priya:'2',kit:'1',hugo:'G'},['mabel','oskar','priya','hugo','kit'])}</div>`};
+const TABS=[['story','Case'],['lift','Lift'],['slips','Receipts'],['chat','Chat'],['map','Floors']];
+
+function play(keep){
+ const c=cur,s=st(c),old=keep&&app.querySelector('.ev')?.scrollTop;
+ app.innerHTML=`<div class="play"><div class="bar"><button data-home>Cases</button><h2>${c.t}</h2><button data-hint>Hint</button></div>
+ <div class="tabs" role="tablist">${TABS.map(([k,n])=>`<button role="tab" aria-selected="${k==tab}" data-tab="${k}">${n}</button>`).join('')}</div>
+ <section class="ev" tabindex="0" aria-label="Evidence">${EV[tab](c)}</section>
+ <section class="say"><div class="faces" role="tablist">${c.who.map(w=>{const all=c.say[w].every((_,i)=>s.marks[w+i]);return `<button role="tab" aria-selected="${w==sus}" data-sus="${w}" class="${all?'clear':''}">${face(w)}${P[w].n}</button>`}).join('')}</div>
+ <div class="lines">${c.say[sus].map((q,i)=>{const k=sus+i,m=s.marks[k];return `<div class="line ${m?'true':''}" data-k="${k}"><button data-line="${k}" aria-expanded="${open==k}"><span class="q">“${q}”</span>${m?`<span class="mark">${m=='sure'?'Proven true':'True'}</span>`:''}</button>${open==k&&m!='sure'?`<div class="act"><button data-true="${k}">${m?'Clear mark':'Mark as true'}</button><button class="lie" data-lie="${k}">Call this the lie</button></div>`:''}</div>`}).join('')}</div>
+ <p class="note" role="status">${note||'Tap a sentence to mark it or call it the lie.'}</p></section></div>`;
+ if(old)app.querySelector('.ev').scrollTop=old;
+}
+function result(){
+ clearInterval(timer);
+ const c=cur,s=st(c),[w,i]=c.lie,ix=CASES.indexOf(c),next=CASES[ix+1];
+ app.innerHTML=`<div class="res"><div class="bar" style="padding:0"><button data-home style="padding-left:0">Cases</button></div><h1>You caught ${P[w].n}</h1>
+ <div class="caught">${face(w)}<q>${c.say[w][i]}</q></div><p class="stat">${score(s)}</p>
+ <div class="rep"><div id="b">${building(c.start,c.who,c.rides[0][1])}</div><p class="cap" id="cap" role="status"></p><div class="step"><button id="bk">Back</button><button id="nx">Next ride</button></div></div>
+ <div class="why"><h2>How the records prove it</h2>${c.why.map(x=>`<p>${x}</p>`).join('')}</div>
+ ${next?'':`<p class="stat">That was the last case. Would you want to play a fourth?</p>`}
+ <div class="go">${next?`<button class="main" data-go="${next.id}">Next: ${next.t}</button>`:''}<button data-again>Play this case again</button></div></div>`;
+ let n=0;const $=x=>document.getElementById(x);
+ const show=()=>{const who={...c.start};for(let j=0;j<n;j++)c.replay[j][0].forEach(p=>who[p]=c.rides[j][2]);
+  moveTo($('b'),who,c.who,n?c.rides[n-1][2]:c.rides[0][1]);
+  $('cap').innerHTML=n?`<time>${c.rides[n-1][0]}</time> ${c.replay[n-1][1]}`:'Watch what really happened, one lift ride at a time.';
+  $('bk').disabled=!n;$('nx').disabled=n==c.rides.length};
+ $('bk').onclick=()=>{n--;show()};$('nx').onclick=()=>{n++;show()};show();
+ window.scrollTo(0,0);
+}
+function route(){
+ const c=CASES.find(x=>x.id==location.hash.slice(1));
+ if(!c)return home();
+ cur=c;tab='story';sus=c.who[0];open=null;note='';
+ clearInterval(timer);
+ if(st(c).done)return result();
+ timer=setInterval(()=>{if(!document.hidden){st(c).sec++;save()}},1000);
+ play();
+}
+const go=id=>{if(location.hash.slice(1)==id)route();else location.hash=id};
+addEventListener('hashchange',route);
+app.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('home'in d)return go('cases');
+ if(d.go)return go(d.go);
+ if(!cur)return;
+ const c=cur,s=st(c);
+ if('again'in d){S[c.id]=fresh();save();return route()}
+ let keep=true;
+ if(d.tab){tab=d.tab;keep=false}
+ else if(d.sus){sus=d.sus;open=null;note=''}
+ else if(d.line){open=open==d.line?null:d.line;note=s.marks[d.line]=='sure'?'You already called this one. It is true.':''}
+ else if(d.true){if(s.marks[d.true])delete s.marks[d.true];else s.marks[d.true]='me';open=null;note=''}
+ else if(d.seat){const[i]=d.seat.split('-'),used=Object.keys(s.seats).filter(k=>k!=d.seat&&k.startsWith(i+'-')).map(k=>s.seats[k]);
+  const o=[undefined,...c.who.filter(w=>!used.includes(w))],v=o[(o.indexOf(s.seats[d.seat])+1)%o.length];
+  if(v)s.seats[d.seat]=v;else delete s.seats[d.seat]}
+ else if('hint'in d){if(s.hints<c.hints.length)s.hints++;
+  tab='story';play();save();
+  app.querySelector('.ev').innerHTML=`<p class="tip">Hints used: ${s.hints} of ${c.hints.length}</p>`+c.hints.slice(0,s.hints).map(h=>`<p class="lead">${h}</p>`).join('');
+  return}
+ else if(d.lie){
+  if(d.lie==c.lie.join('')){s.done=true;save();return result()}
+  s.tries++;s.marks[d.lie]='sure';open=null;note='That sentence is true. Look again.';save();play(true);
+  app.querySelector(`[data-k=${d.lie}]`).classList.add('no');return}
+ else return;
+ save();const sel=Object.entries(d)[0];play(keep);
+ app.querySelector(`[data-${sel[0]}="${sel[1]}"]`)?.focus({preventScroll:true});
+});
+route();
+}
+</script></body></html>
